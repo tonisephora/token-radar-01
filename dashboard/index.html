@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">TOKEN LAUNCH RADAR &middot; MODEL RADAR-2</p>
+    <h1>Which pre-token protocol is worth farming next?</h1>
+    <p class="lede">Every protocol in the snapshot that records no token yet, ranked by what its
+    token would be worth if it launched today — valued at the multiple its own sector's
+    live tokens already trade at. Each row carries a seven-step farm plan with costs and times.</p>
+    <p class="meta" id="meta">Loading the snapshot&hellip;</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" id="stats" aria-label="Headline figures"></section>
+
+  <nav class="tabs" aria-label="Views">
+    <button type="button" data-tab="board" class="active">Board</button>
+    <button type="button" data-tab="live">Live-token peers</button>
+    <button type="button" data-tab="peers">Peer multiples</button>
+    <button type="button" data-tab="method">Method</button>
+  </nav>
+
+  <section id="view-board" class="view">
+    <div class="controls">
+      <label class="ctl">Search
+        <input id="q" type="search" placeholder="Name or slug&hellip;" autocomplete="off">
+      </label>
+      <label class="ctl">Category
+        <select id="category"><option value="all">All categories</option></select>
+      </label>
+      <label class="ctl">Chain
+        <select id="chain"><option value="all">All chains</option></select>
+      </label>
+      <label class="ctl">Min. TVL
+        <select id="mintvl">
+          <option value="0">Any TVL</option>
+          <option value="50000000">$50M and up (watchlist floor)</option>
+          <option value="100000000">$100M and up</option>
+          <option value="500000000">$500M and up</option>
+          <option value="1000000000">$1B and up</option>
+        </select>
+      </label>
+      <label class="ctl check"><input id="watchonly" type="checkbox"> Watchlist only</label>
+      <label class="ctl">Sort by
+        <select id="sort">
+          <option value="implied">Implied value</option>
+          <option value="tvl">TVL</option>
+          <option value="growth">7-day change</option>
+          <option value="age">Age (oldest first)</option>
+          <option value="name">Name (A&ndash;Z)</option>
+        </select>
+      </label>
+    </div>
+
+    <details class="sandbox">
+      <summary>Model sandbox — change the assumptions, watch the board move</summary>
+      <div class="sandbox-body">
+        <label>Growth weight <b id="gw-val">0.40</b>
+          <input id="gw" type="range" min="0" max="1" step="0.05" value="0.4">
+        </label>
+        <label>Peer-multiple cap <b id="cap-val">3.00&times;</b>
+          <input id="cap" type="range" min="0.5" max="5" step="0.25" value="3">
+        </label>
+        <button type="button" id="sandbox-reset">Reset to the submitted model</button>
+        <p class="fine">The sandbox recomputes implied values in your browser only.
+        board.json keeps the submitted model (growth weight 0.40, cap 3.00&times;).</p>
+      </div>
+    </details>
+
+    <p class="count" id="count"></p>
+    <div class="tablewrap">
+      <table id="board">
+        <thead><tr>
+          <th data-sort="rank">#</th>
+          <th data-sort="name">Protocol</th>
+          <th data-sort="category">Category</th>
+          <th>Chains</th>
+          <th data-sort="tvl">TVL</th>
+          <th data-sort="growth">7d</th>
+          <th data-sort="implied">Implied value</th>
+          <th data-sort="multiple">Peer &times;</th>
+          <th>Confidence</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="fine">Click any row for its detail view: the model's working, its farm plan and its
+    live-token peers. &ldquo;Records no token&rdquo; means the snapshot's DefiLlama record carries
+    no market cap, CoinGecko id or symbol for it — it is not proof the protocol has no token.</p>
+  </section>
+
+  <section id="view-live" class="view" hidden>
+    <h2>Live-token peers — the market's own values</h2>
+    <p>These protocols already trade, so the board shows the market's own value for them,
+    never a model's. They are the comparables the peer multiples are built from:
+    the top 24 by market cap.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>MCap / TVL</th><th>7d</th></tr></thead>
+      <tbody id="live-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="view-peers" class="view" hidden>
+    <h2>Peer multiples by category</h2>
+    <p>For each category, the median market-cap-per-TVL-dollar of its live-token protocols.
+    A category with fewer than three live peers falls back to the global median
+    (<span id="global-mult"></span>&times;) and its rows are flagged &ldquo;thin peer set&rdquo;.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Category</th><th>Live peers</th><th>Median multiple</th></tr></thead>
+      <tbody id="peer-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="view-method" class="view" hidden>
+    <h2>How the radar values a launch</h2>
+    <p>Implied value = TVL &times; peer multiple &times; growth &times; maturity &times; chains.</p>
+    <ul class="method">
+      <li><b>Scope.</b> The board ranks only protocols plausibly waiting on a launch of their
+      own: wrapped, staked and bridged products of tokens that already trade, and
+      exchange-named products, are set aside — the same rule the snapshot's watchlist
+      uses — while the watchlist itself is always covered in full.</li>
+      <li><b>Peer multiple.</b> The median market-cap-per-TVL of the live-token protocols in
+      the same category (at least three peers, else the global median), clamped to
+      0.05&times;&ndash;3.00&times;. A lending token is worth what lending tokens trade at per TVL
+      dollar — not what DEX tokens trade at.</li>
+      <li><b>Growth.</b> The seven-day TVL change, clamped to &minus;50%&hellip;+100%, moves the
+      value by 0.40&times; its size: value &times; (1 + growth &times; 0.40).</li>
+      <li><b>Maturity.</b> Days since DefiLlama began tracking the protocol (365 when unknown):
+      0.75 + 0.25 &times; min(age, 730) / 730. Older protocols have proven they survive, so
+      they carry less launch-risk discount — but the range is narrow on purpose.</li>
+      <li><b>Chains.</b> 1 + 0.03 per extra chain, up to five: wider distribution for a
+      future token.</li>
+    </ul>
+    <p>Risk flags on a row: declining TVL (7d below &minus;10%), single chain, very new
+    (under 90 days), thin peer set, rich peers (multiple above 2&times;), no 7d data.
+    Confidence is high with no flags, medium with one, low with two or more.</p>
+    <p class="warn">An implied value is this entry's own claim about what a token would be worth
+    if the protocol's record stayed as it is. It is not a prediction of whether or when a
+    token is issued, and it is not investment advice. Farm plans are generic steps derived
+    from each protocol's category, chains, size and age — check the protocol's own pages
+    before you move funds, and never pay to claim an airdrop.</p>
+    <p class="fine">Data: the sealed snapshot of every protocol DefiLlama tracks at or above
+    $5,000,000 of TVL, fetched once and frozen; every run of the program reads the same
+    bytes. Source: <span id="src"></span></p>
+  </section>
+</main>
+
+<div id="detail" class="detail" hidden role="dialog" aria-modal="true" aria-labelledby="d-name">
+  <div class="detail-card">
+    <button type="button" id="d-close" aria-label="Close detail view">&times;</button>
+    <div id="d-body"></div>
+  </div>
+</div>
+
+<footer class="wrap fine">Token Launch Radar &middot; model radar-2 &middot; built from the sealed
+snapshot alone — no live data, no network. Implied values are the entry's own claims.</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
